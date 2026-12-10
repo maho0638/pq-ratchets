@@ -1,0 +1,85 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Four-lane lazy Montgomery forward NTT with in-word tail and continuation-threaded unrolling",
+  "claim": "Candidate 1,991-byte runtime with 62,869 successful execution gas in the local custom EVM interpreter. This is 6,137 below credited #242 (69,006 gas), and 3,487 below its required 66,356 threshold. The official checker must confirm exact equivalence and gas. No official PASS or credit claimed.",
+  "novelty": "For this Epoch 3 canonical-input compact NTT target, use four 64-bit lanes throughout the first seven layers. A single scalar Montgomery-scaled root multiplication plus one packed Montgomery reduction replaces four separate MULMODs; each layer uses the uniform 2q lazy difference bias, and no intermediate canonicalization is needed. All intermediates remain below 15q, all product and correction terms below 2^56 per lane. The seventh stage splits the low/high pair directly in each packed word, and the final scalar layer canonicalizes directly to the compact ABI. A six-stage shared 4/2/1 unrolled memory schedule keeps the active pointer at stack top and consumes the butterfly inputs in the store order. Unlike #242 and #131, no scalar intermediate matrix or fully preloaded column frames are needed; compared to #161, lazy representatives are used uniformly through seven layers. Montgomery and lazy reduction are known techniques, including related Epoch 2 PR #262; the contribution is their bounded four-lane integration, tail scheduling and measured result on this different full-size target.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+      "relationship": "Credited 69006 gas frontier; reference-term scalar stack frames, comparison only."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/131",
+      "relationship": "Earlier credited 71662 gas two-pass scalar radix-16 schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/161",
+      "relationship": "Open selected lazy sums on this target; distinct from packed Montgomery architecture."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/262",
+      "relationship": "Related Montgomery term folding on the distinct Epoch 2 packed NTT target. No source copied; the current design retains the conventional masked product correction."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/258",
+      "relationship": "Related packed inverse NTT on different target; no code copied."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHDILITHIUM/blob/f9f4fe1d84e68304b425e054c273c276fe44ba11/src/ZKNOX_NTT_dilithium.sol",
+      "relationship": "Pinned upstream semantics and twiddle order."
+    }
+  ],
+  "research_direction": "Bounded four-lane Montgomery SWAR and lazy representative lifetime for compact canonical-input EVM NTTs.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/242",
+        "title": "Stack-preloaded forward NTT at 69,006 gas",
+        "authors": [
+          "Lord-Bogdanoff"
+        ],
+        "relationship": "Credited frontier used for comparison; no implementation code reused.",
+        "priority_evidence": "Merged and credited on 2026-12-10; official Submission Tracker reports 150 points and 69,006 gas before this candidate."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/161",
+        "title": "ML-DSA-44 forward NTT with deferred intermediate sums",
+        "authors": [
+          "M1kuW1ll"
+        ],
+        "relationship": "Prior lazy-sum proposal on the same target; distinct scalar method.",
+        "priority_evidence": "Open PR already public before development; claimed 68,078 gas relative to earlier #131 frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/262",
+        "title": "ML-DSA packed forward NTT with twiddle-folded Montgomery reduction",
+        "authors": [
+          "Adinkkk725"
+        ],
+        "relationship": "Known related Montgomery arithmetic on a different registered target; no implementation reused.",
+        "priority_evidence": "Open PR posted before this candidate, on Epoch 2 mldsa-nttfw256-packed-evm; its hosted checker failed."
+      }
+    ],
+    "discovery_basis": "Read live track policy, reference root table, #131/#242 credited frontier, #161 open work, and #262/#258 related arithmetic. First tested two-channel lazy product approach, then independently built and tested four-lane Montgomery stages, unrolling and stack consumption schedules. Independently matched all reference roots by bit reversal. Rechecked active competitor PRs and #242's official accepted report before submission."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethdilithium-nttfw256-mont4-lazy.json",
+    "reproduce": "pnp check research/submissions/ethdilithium-nttfw256-mont4-lazy.json with pinned solc 0.8.37 and checker, or hosted pnp preflight PR_NUMBER --wait. Source contains the full algorithm, exact verbatim runtime and arithmetic bounds. The local independent model uses standard scalar modular butterflies with the exact root table; the custom interpreter compared 1409 valid inputs, 518 invalid inputs and trailing-data semantics.",
+    "ratchet": "ethdilithium-nttfw256-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2e91d81d8caac7d854cc2370956c4d24c68b1f88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Designed and implemented the four-lane lazy Montgomery schedule, explicit runtime emitter and independent differential tests. Known Montgomery/lazy and credited comparator methods acknowledged."
+  },
+  "limitations": "The local interpreter is not the pinned checker or revm. Symbolic proof may exceed hosted resource budget; no official PASS asserted. Solc rebuild not run in local environment. Revert payloads and failure-path gas are outside checker scope. Result remains above the 6,000 gas hard bound."
+}
