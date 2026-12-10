@@ -1,0 +1,55 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 norm: packed q-complement before scalar ADDMOD and direct range comparison",
+  "claim": "Local diagnostic 67,993 successful-call gas in 899 bytes, a 4,411 gas reduction versus credited PR 219 at 72,404. The local interpreter reproduces PR 219 exactly. Hosted source rebuild, proof and gas measurement remain required.",
+  "novelty": "Precompute sixteen q-s1 lane complements in one borrow-free packed subtraction before the existing zero-padded s1 memory window stores. Each scalar ADDMOD receives the same q-s_i operand as PR 219, while sixteen repeated scalar DUP/SUB pairs per word disappear. Change scalar s2 invalid test from not(x<12289) to x>12288 and preserve OR reduction, signed centering, square and accumulation order. This is distinct from the prior convolution version of this PR, which was stopped by SIGKILL. The original s1/hashed range test remains on unmodified words.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Direct MIT bytecode base: retained scalar ADDMOD, zero-padded memory window extraction, signed squares and stack schedule; exact local gas calibration at 72404."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+      "relationship": "Related packed modular difference with two reductions; this revision only precomputes q-s1, retaining the reference scalar ADDMOD expression."
+    },
+    {
+      "reference": "https://github.com/ZKnoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Pinned reference and MIT license."
+    }
+  ],
+  "research_direction": "Borrow-free packed complement precomputation while retaining scalar verification arithmetic.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Falcon normalization via zero-padded memory-window extraction",
+        "authors": [
+          "luclu"
+        ],
+        "relationship": "Direct credited bytecode base; retained scalar arithmetic and memory windows.",
+        "priority_evidence": "PR #219 merged and credited on 2026-12-09; its official preflight measured 72404 and Submission Tracker reports 225 research points before this work."
+      }
+    ],
+    "discovery_basis": "Reviewed accepted PR 219 source and current open norm submissions and their preflight failures. Located repeated q-s1 operations, derived borrow-free packed complement equivalence, and replaced scalar range comparison with equivalent direct unsigned GT. Tested exact emitted bytes against the credited runtime and independent scalar reference."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-packed-complement-scalar.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-packed-complement-scalar.json or hosted pnp preflight PR_NUMBER --wait. Source documents the three transformations and includes exact runtime. Local custom EVM subset interpreter reproduced 72404 gas for the credited base and 67993 for this revision. 280 full data comparisons, 4 invalid ABI cases and trailing data passed.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2e91d81d8caac7d854cc2370956c4d24c68b1f88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Identified packed q-complement and direct range comparison; transformed and differentially tested the credited bytecode. Base and upstream attribution retained."
+  },
+  "limitations": "Local interpreter diagnostics are not an official equivalence or gas verdict. The previous convolution version was stopped by SIGKILL; the current scalar version still requires hosted proof. Gas remains above 4000 hard bound."
+}
