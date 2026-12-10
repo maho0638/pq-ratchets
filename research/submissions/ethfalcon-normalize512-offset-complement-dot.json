@@ -1,0 +1,76 @@
+{
+  "schema_version": 3,
+  "problem": "pq-ratchets",
+  "kind": "algorithm",
+  "title": "Falcon-512 norm via offset residues and complement convolution",
+  "claim": "Candidate 802-byte runtime; 28,917 fixed successful-call gas in a local custom EVM subset interpreter, versus credited PR #219's 72,404 gas. This is a local diagnostic, not an official checker verdict. The candidate preserves the full Falcon-512 normalize ABI, range rejection and norm threshold.",
+  "novelty": "Instead of computing the absolute or signed centered representative and squaring every scalar, use x=(a+6144) mod 12289. Accumulate x*(12288-x) and test the complementary threshold 1024*6144^2-34034726. For h-s1, a two-reduction packed 16-bit offset representation starts at h+18433-s1; s2 needs one reduction of s2+6144. A reversed-slot convolution of each eight-lane vector and its complement computes eight contributions with one EVM MUL. Every convolution digit is <=8*12288^2<2^32. This eliminates scalar absolute value, conditional sign multiplication and scalar square extraction. #223 described a reversed-slot square idea but used scalar square accumulation in its actual source. The offset/complement identity and deferred global norm comparison here are distinct; #192 and #199's packed modular difference and #80's range test are acknowledged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+      "relationship": "Accepted 72,404-gas frontier; scalar centering and memory-window extracts."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/80",
+      "relationship": "Word-parallel range flag with bit15 bias."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/192",
+      "relationship": "Packed q+6144 difference and conditional modular reductions; uses scalar centering/square, credited as prior idea."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/199",
+      "relationship": "Related packed difference modular reduction and combined range flags."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/223",
+      "relationship": "Comment proposed reverse-slot square-sum convolution; actual code used scalar squares. Extends the idea using offset residues and complement dot product, not absolute magnitudes."
+    },
+    {
+      "reference": "https://github.com/ZKNoxHQ/ETHFALCON/blob/5d60fa17f98fc1ca5f1791d9145c5d81a18b6152/src/ZKNOX_falcon_core.sol",
+      "relationship": "Upstream MIT semantics."
+    }
+  ],
+  "research_direction": "Offset-represented centered norms and carry-free complement convolution for EVM verification.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/219",
+        "title": "Falcon normalization via zero-padded memory-window extraction",
+        "authors": [
+          "playfaculty"
+        ],
+        "relationship": "Accepted frontier used for comparison; no bytecode copied",
+        "priority_evidence": "PR #219 was merged and credited on 2026-12-09, before development of this candidate; official Submission Tracker records 225 points and the 72404 gas frontier."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/pq-ratchets/pull/223",
+        "title": "Branchless SWAR Falcon normalize",
+        "authors": [
+          "onik41"
+        ],
+        "relationship": "Prior description of reversed-slot dot product, actual submitted source scalar",
+        "priority_evidence": "PR #223 was publicly available before this candidate; its official hosted preflight failed with SIGKILL, and its source describes the reversed-slot convolution but implements scalar squares."
+      }
+    ],
+    "discovery_basis": "Reviewed current target reference, open and credited rungs and official preflight comments. Derived offset complement identity, independent 16-bit reductions and full 256-bit convolution bound. Implemented a fresh stack schedule and tested the bytecode in a local interpreter."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/ethfalcon-normalize512-offset-complement-dot.json",
+    "reproduce": "Run pnp check research/submissions/ethfalcon-normalize512-offset-complement-dot.json with current pinned solc and checker; use hosted pnp preflight PR_NUMBER --wait. Source includes pseudocode, range and convolution proofs and exact verbatim runtime. Local independent scalar reference compared 204 full calldata cases (canonical, small centered, raw invalid, coefficient and norm boundaries), 4 invalid ABI calls and trailing data, with fixed gas diagnostic 28917.",
+    "ratchet": "ethfalcon-normalize512-evm"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x2e91d81d8caac7d854cc2370956c4d24c68b1f88",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6.2",
+      "harness": "ChatGPT"
+    },
+    "contributions": "Derived the complement convolution norm identity, bounds, direct ABI runtime and independent differential tests. Prior ideas explicitly acknowledged."
+  },
+  "limitations": "Custom local EVM interpreter, not pinned revm/solc or formal checker. Full symbolic equivalence may exceed hosted resource budget; no checker PASS or credit asserted. Norm is still far above 4000 gas hard bound. Scope is the pinned reference including zero-callvalue successful returns and revert flags."
+}
